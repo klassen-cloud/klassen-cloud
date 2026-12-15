@@ -7,11 +7,11 @@
 
 /* Regal: jedes Fach ist ein Ordnerrücken */
 .regal { display: flex; align-items: flex-end; gap: 5px; overflow-x: auto; padding-top: 16px; scrollbar-width: thin; scrollbar-color: currentColor transparent; }
-.ordner { --f: #2a2d34; position: relative; flex: none; width: 62px; height: 184px; min-height: 0; padding: 12px 8px 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border: 0; border-radius: 4px 4px 0 0; background: var(--f); transition: transform .08s cubic-bezier(.2,.8,.2,1), height .08s cubic-bezier(.2,.8,.2,1), margin-bottom .08s cubic-bezier(.2,.8,.2,1), padding-bottom .08s cubic-bezier(.2,.8,.2,1); }
+.ordner { --f: #2a2d34; position: relative; flex: none; width: 62px; height: 184px; min-height: 0; padding: 12px 8px 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border: 0; border-radius: 4px 4px 0 0; background: var(--f); transition: transform 230ms cubic-bezier(.22,.75,.22,1); }
 .ordner .schild { width: 100%; height: 112px; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; transform: rotate(180deg); background: #fff; color: #1c1a12; border-radius: 2px; font-size: 15px; line-height: 1.1; font-weight: 700; padding: 6px 4px; overflow: hidden; text-align: center; }
 .ordner .griff { width: 30px; height: 30px; margin-bottom: 14px; border-radius: 50%; border: 3px solid #cfd2d9; background: rgb(0 0 0 / .45); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
-@keyframes ordner-hoch { from { transform: translateY(0); } to { transform: translateY(-14px); } }
-.ordner[aria-pressed=true] { transform: translateY(-14px); padding-bottom: 14px; height: 198px; margin-bottom: -14px; animation: ordner-hoch .08s cubic-bezier(.2,.8,.2,1); }
+.ordner[aria-pressed=true] { transform: translateY(-14px); }
+@media (prefers-reduced-motion: reduce) { .ordner { transition: none; } }
 .ordner:focus-visible { outline-offset: -5px; outline-color: #fff; }
 
 .kopfzeile { display: flex; flex-wrap: wrap; gap: 14px 12px; align-items: center; padding-block: 26px 14px; }
@@ -324,19 +324,40 @@ function zeichnen() {
 
 function regalZeichnen(verwalten) {
   const jetzt = gewaehlt();
+  const regal = $('regal');
+  const vorher = Array.from(regal.children);
+  const perZiel = new Map(vorher.map((k) => [k.dataset.ziel, k]));
+  const sichtbar = frei();
+  const anzahlProFach = new Map();
+  for (const datei of sichtbar) anzahlProFach.set(datei.fach, (anzahlProFach.get(datei.fach) || 0) + 1);
+
   const ordner = (name, ziel, anzahl, farbe, an) => {
-    const k = el('button', {
-      klasse: 'ordner', 'aria-pressed': String(an), 'aria-label': name + ', ' + anzahl + (anzahl === 1 ? ' Datei' : ' Dateien'),
-      onclick: () => { $('suche').value = ''; location.hash = ziel; }
-    }, el('span', { klasse: 'schild' }, name), el('span', { klasse: 'griff' }, String(anzahl)));
+    let k = perZiel.get(ziel);
+    if (!k) {
+      k = el('button', {
+        klasse: 'ordner',
+        onclick: () => { $('suche').value = ''; location.hash = ziel; }
+      }, el('span', { klasse: 'schild' }), el('span', { klasse: 'griff' }));
+      k.dataset.ziel = ziel;
+    }
+    k.setAttribute('aria-pressed', String(an));
+    k.setAttribute('aria-label', name + ', ' + anzahl + (anzahl === 1 ? ' Datei' : ' Dateien'));
+    k.firstElementChild.textContent = name;
+    k.lastElementChild.textContent = String(anzahl);
     k.style.setProperty('--f', farbe);
     return k;
   };
-  const stelle = $('regal').scrollLeft;
-  $('regal').replaceChildren(
-    ordner('Alle', 'alle', frei().length, '#2a2d34', !jetzt && !verwalten),
-    ...d.faecher.map((f) => ordner(f.name, 'fach-' + f.id, frei().filter((x) => x.fach === f.id).length, FARBEN[(f.id - 1) % FARBEN.length], jetzt === f && !verwalten)));
-  $('regal').scrollLeft = stelle;
+  const naechste = [
+    ordner('Alle', 'alle', sichtbar.length, '#2a2d34', !jetzt && !verwalten),
+    ...d.faecher.map((f) => ordner(f.name, 'fach-' + f.id, anzahlProFach.get(f.id) || 0, FARBEN[(f.id - 1) % FARBEN.length], jetzt === f && !verwalten))
+  ];
+  // Bei einem Fachwechsel bleiben die Knöpfe im DOM, damit beide Bewegungen
+  // weich sind und der Tastaturfokus auf dem ausgewählten Ordner bleibt.
+  if (vorher.length !== naechste.length || naechste.some((k, i) => vorher[i] !== k)) {
+    const stelle = regal.scrollLeft;
+    regal.replaceChildren(...naechste);
+    regal.scrollLeft = stelle;
+  }
 }
 
 function listeZeichnen() {
