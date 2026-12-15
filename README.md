@@ -8,7 +8,7 @@ Passwortgeschützter Dateispeicher für Unterrichtsmaterial. Läuft auf Cloudfla
 |---|---|
 | `src/server.js` | Anmeldung, Rechte, Datenbank, Hochladen |
 | `src/app.html` | Die Seite nach dem Anmelden: Regal, Dateiliste, Freigabe, Verwaltung |
-| `src/anmelden.html` | Anmeldeseite |
+| `src/login.html` | Anmeldeseite |
 | `src/einrichten.html` | Ersteinrichtung |
 | `src/kopf.html` | Farben, Schrift, Knöpfe und Hilfsfunktionen für alle Seiten |
 | `bauen.mjs` | Setzt alles zu `dist/_worker.js` zusammen |
@@ -22,7 +22,7 @@ Farben änderst du in `src/kopf.html` ganz oben bei `:root`, die Ordnerfarben in
 3. Einen Pull Request nach `main` öffnen.
 4. Wenn er in `main` ist, baut Cloudflare die Seite neu und stellt sie online.
 
-Bei einem Schreibfehler im Code bricht der Bau ab, und online bleibt die alte Version.
+Bei einem Schreibfehler im Code bricht der Bau ab, und online bleibt die alte Version. Vor dem Hochladen kannst du das mit `npm run build` selbst prüfen.
 
 ## Auf dem eigenen Computer ausprobieren
 
@@ -37,6 +37,7 @@ Dann die Adresse öffnen, die im Terminal steht. Datenbank und Dateien sind dabe
 ## Regeln
 
 - Keine Namen, Passwörter oder Schlüssel in den Code oder in Commits schreiben. Das echte `GEHEIMNIS` steht nur in Cloudflare.
+- Wenn du eine Datei in `src/` umbenennst, ändere den Namen auch in `bauen.mjs`, sonst bricht der Bau ab.
 - In den HTML-Dateien kein `` ` `` und kein `${` verwenden, sonst bricht der Bau ab.
 - Text von Benutzern immer mit `el()` einsetzen, nie mit `innerHTML`. Sonst könnte jemand über einen Dateinamen Code einschleusen.
 - Neue Spalten in der Datenbank in `tabellen()` nachrüsten, wie es dort bei `status` gemacht ist. Vorhandene Daten bleiben so erhalten.

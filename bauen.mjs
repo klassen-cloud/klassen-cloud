@@ -1,18 +1,22 @@
 // Setzt die Teile aus src/ zu einer einzigen Datei zusammen: dist/_worker.js
 // Bei einem Fehler bricht der Bau ab, und online bleibt die alte Version.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 const hier = (pfad) => new URL(pfad, import.meta.url);
-const lies = (name) => readFileSync(hier('src/' + name), 'utf8').trimEnd();
 const stopp = (text) => { console.error('\nFEHLER: ' + text + '\n'); process.exit(1); };
+
+function lies(name) {
+  if (!existsSync(hier('src/' + name))) stopp('src/' + name + ' fehlt. Wenn du die Datei umbenannt hast, ändere den Namen auch hier in bauen.mjs.');
+  return readFileSync(hier('src/' + name), 'utf8').trimEnd();
+}
 
 function pruefen(code, name, art) {
   const r = spawnSync(process.execPath, ['--input-type=' + art, '--check'], { input: code, encoding: 'utf8' });
   if (r.status !== 0) stopp('Schreibfehler in ' + name + '\n' + r.stderr);
 }
 
-const SEITEN = { KOPF: 'kopf.html', SEITE_ANMELDEN: 'anmelden.html', SEITE_EINRICHTEN: 'einrichten.html', SEITE_APP: 'app.html' };
+const SEITEN = { KOPF: 'kopf.html', SEITE_ANMELDEN: 'login.html', SEITE_EINRICHTEN: 'einrichten.html', SEITE_APP: 'app.html' };
 
 let aus = lies('server.js') + '\n';
 for (const [name, datei] of Object.entries(SEITEN)) {
