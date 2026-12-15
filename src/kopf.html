@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Klassen-Cloud</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffc933'/%3E%3Crect x='6' y='5' width='6' height='22' fill='%231f3f93'/%3E%3Crect x='13' y='5' width='6' height='22' fill='%23cf2e2e'/%3E%3Crect x='20' y='5' width='6' height='22' fill='%231c7a4a'/%3E%3C/svg%3E">
+<style nonce="__NONCE__">
+:root {
+  color-scheme: light dark;
+  --wand: light-dark(#ffc933, #4a3a08);
+  --wand-text: light-dark(#1c1a12, #fdf0c4);
+  --brett: light-dark(#1c1a12, #0c0a04);
+  --grund: light-dark(#ffffff, #17181b);
+  --flaeche: light-dark(#f3f3f1, #222428);
+  --text: light-dark(#1c1a12, #f0efec);
+  --leise: light-dark(#5f5d55, #a9a79f);
+  --linie: light-dark(#dcdbd6, #373a40);
+  --blau: light-dark(#1f3f93, #8fadff);
+  --auf-blau: light-dark(#ffffff, #0e1630);
+  --rot: light-dark(#b32020, #ff9a92);
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--grund); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
+button, input, select, textarea { font: inherit; color: inherit; }
+input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; background: var(--grund); border: 1.5px solid var(--linie); border-radius: 4px; }
+textarea { min-height: 120px; resize: vertical; }
+label { display: grid; gap: 5px; font-weight: 600; font-size: 15px; }
+label small, .klein { font-weight: 400; font-size: 14px; color: var(--leise); }
+button { min-height: 44px; padding: 9px 16px; border: 1.5px solid var(--linie); border-radius: 4px; background: var(--grund); font-weight: 600; cursor: pointer; }
+button:hover { border-color: currentColor; }
+button.haupt { background: var(--blau); border-color: var(--blau); color: var(--auf-blau); }
+button.weg { color: var(--rot); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
+.meldung { color: var(--rot); font-weight: 600; font-size: 15px; }
+.meldung:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<script nonce="__NONCE__">
+const START = __START__;
+
+// Baut ein Element. Text kommt immer als Text hinein, nie als HTML.
+function el(art, eigenschaften, ...kinder) {
+  const e = document.createElement(art);
+  for (const [k, v] of Object.entries(eigenschaften || {})) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'klasse') e.className = v;
+    else if (k in e && typeof v !== 'string') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kinder.filter((x) => x !== null && x !== undefined));
+  return e;
+}
+const $ = (id) => document.getElementById(id);
+
+async function api(art, weg, koerper) {
+  let antwort;
+  try {
+    antwort = await fetch(weg, {
+      method: art,
+      headers: koerper ? { 'Content-Type': 'application/json' } : {},
+      body: koerper ? JSON.stringify(koerper) : undefined
+    });
+  } catch {
+    throw new Error('Keine Verbindung. Prüf dein Internet und versuch es noch einmal.');
+  }
+  const d = await antwort.json().catch(() => ({}));
+  if (!antwort.ok) {
+    const f = new Error(d.fehler || 'Das hat nicht geklappt.');
+    f.status = antwort.status;
+    throw f;
+  }
+  return d;
+}
+
+// Rechnet aus dem Passwort einen Schlüssel. Das Passwort selbst wird nie verschickt.
+async function schluessel(name, passwort) {
+  const t = new TextEncoder();
+  const k = await crypto.subtle.importKey('raw', t.encode(passwort.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  const b = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: t.encode('klassen-cloud:' + name), iterations: 310000 }, k, 256);
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const alsName = (t) => t.trim().toLowerCase();
+
+// Formular mit Sperre gegen Doppelklick und Fehlermeldung
+function formular(f, tun) {
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const knopf = f.querySelector('button.haupt'), meldung = f.querySelector('.meldung');
+    meldung.textContent = '';
+    knopf.disabled = true;
+    try { await tun(); } catch (x) { meldung.textContent = x.message; }
+    knopf.disabled = false;
+  });
+}
+</script>

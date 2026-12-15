@@ -1,0 +1,82 @@
+<style nonce="__NONCE__">
+body { background: var(--wand); padding: 32px 16px 48px; }
+main { width: min(100%, 560px); margin: 0 auto; display: grid; gap: 20px; }
+h1 { font-size: 32px; color: var(--wand-text); }
+h2 { font-size: 20px; }
+.blatt { display: grid; gap: 16px; padding: 24px 20px; background: var(--grund); border-radius: 4px; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; }
+li > b:first-child { align-self: start; font-size: 14px; text-align: center; padding: 3px 0; border-radius: 3px; background: var(--flaeche); color: var(--rot); }
+li.da > b:first-child { color: light-dark(#17663d, #8fdcb1); }
+.vorschlag { display: grid; gap: 10px; justify-items: start; }
+.vorschlag label { width: 100%; }
+code { font-size: 15px; background: var(--flaeche); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+</style>
+<main>
+  <h1>Klassen-Cloud einrichten</h1>
+
+  <section class="blatt" id="technik" hidden>
+    <h2>Das fehlt noch in Cloudflare</h2>
+    <ul>
+      <li id="p-db"><b></b><span>D1-Datenbank, verbunden mit dem Namen <code>DB</code></span></li>
+      <li id="p-dateien"><b></b><span>KV-Speicher, verbunden mit dem Namen <code>DATEIEN</code></span></li>
+      <li id="p-geheimnis"><b></b><span>Secret mit dem Namen <code>GEHEIMNIS</code>, mindestens 24 Zeichen lang</span></li>
+    </ul>
+    <div id="vorschlag" class="vorschlag" hidden>
+      <label>Vorschlag für das GEHEIMNIS
+        <small>Wurde gerade in deinem Browser ausgewürfelt. Speichere es auch in deinem Passwort-Manager, denn Cloudflare zeigt es später nicht mehr an.</small>
+        <input id="zufall" readonly>
+      </label>
+      <button id="kopieren">Kopieren</button>
+    </div>
+    <button class="haupt" id="neu">Noch einmal prüfen</button>
+  </section>
+
+  <form class="blatt" id="admin" hidden>
+    <h2>Dein Admin-Konto</h2>
+    <p>Damit legst du danach die Konten deiner Mitschüler und die Fächer an.</p>
+    <label>GEHEIMNIS aus Cloudflare
+      <input id="geheimnis" type="password" autocomplete="off" required>
+    </label>
+    <label>Benutzername
+      <input id="name" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    </label>
+    <label>Passwort <small>Mindestens 12 Zeichen</small>
+      <input id="passwort" type="password" autocomplete="new-password" minlength="12" required>
+    </label>
+    <label>Passwort wiederholen
+      <input id="nochmal" type="password" autocomplete="new-password" required>
+    </label>
+    <p class="meldung" role="alert"></p>
+    <button class="haupt">Admin-Konto anlegen</button>
+  </form>
+</main>
+<script nonce="__NONCE__">
+if (START.schritt === 'technik') {
+  $('technik').hidden = false;
+  for (const [k, fehlt] of Object.entries(START.fehlt)) {
+    const li = $('p-' + k);
+    li.className = fehlt ? '' : 'da';
+    li.firstElementChild.textContent = fehlt ? 'Fehlt' : 'Passt';
+  }
+  if (START.fehlt.geheimnis) {
+    $('vorschlag').hidden = false;
+    $('zufall').value = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    $('zufall').addEventListener('focus', (e) => e.target.select());
+    $('kopieren').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('zufall').value); $('kopieren').textContent = 'Kopiert'; } catch { $('zufall').focus(); }
+    });
+  }
+  $('neu').addEventListener('click', () => location.reload());
+} else {
+  $('admin').hidden = false;
+  formular($('admin'), async () => {
+    const name = alsName($('name').value), pw = $('passwort').value;
+    if (pw !== $('nochmal').value) throw new Error('Die beiden Passwörter sind verschieden.');
+    await api('POST', '/api/einrichten', { geheimnis: $('geheimnis').value.trim(), name, schluessel: await schluessel(name, pw) });
+    location.reload();
+  });
+}
+</script>
+</body>
+</html>

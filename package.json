@@ -1,0 +1,12 @@
+{
+  "name": "klassen-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node bauen.mjs",
+    "start": "node bauen.mjs && npx wrangler@4 pages dev dist --compatibility-date=2026-05-01 --d1 DB --kv DATEIEN --binding GEHEIMNIS=nur-zum-testen-auf-dem-eigenen-pc"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

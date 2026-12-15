@@ -1,0 +1,710 @@
+<style nonce="__NONCE__">
+.breite { width: min(100%, 1040px); margin: 0 auto; padding-inline: 16px; }
+.wand { background: var(--wand); color: var(--wand-text); border-bottom: 12px solid var(--brett); }
+.oben { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px 20px; }
+.oben h1 { font-size: clamp(24px, 6vw, 36px); }
+.oben button { background: transparent; border-color: currentColor; flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Regal: jedes Fach ist ein Ordnerrücken */
+.regal { display: flex; align-items: flex-end; gap: 5px; overflow-x: auto; padding-top: 16px; scrollbar-width: thin; scrollbar-color: currentColor transparent; }
+.ordner { --f: #2a2d34; position: relative; flex: none; width: 62px; height: 184px; min-height: 0; padding: 12px 8px 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border: 0; border-radius: 4px 4px 0 0; background: var(--f); transition: transform .18s ease-out; }
+.ordner .schild { width: 100%; height: 112px; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; transform: rotate(180deg); background: #fff; color: #1c1a12; border-radius: 2px; font-size: 15px; line-height: 1.1; font-weight: 700; padding: 6px 4px; overflow: hidden; text-align: center; }
+.ordner .griff { width: 30px; height: 30px; margin-bottom: 14px; border-radius: 50%; border: 3px solid #cfd2d9; background: rgb(0 0 0 / .45); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.ordner[aria-pressed=true] { transform: translateY(-14px); padding-bottom: 14px; height: 198px; margin-bottom: -14px; }
+.ordner:focus-visible { outline-offset: -5px; outline-color: #fff; }
+
+.kopfzeile { display: flex; flex-wrap: wrap; gap: 14px 12px; align-items: center; padding-block: 26px 14px; }
+.kopfzeile h2 { font-size: 26px; flex: 1; }
+.kopfzeile input { order: 1; flex: 1 0 100%; }
+@media (min-width: 720px) { .kopfzeile input { order: 0; flex: 0 0 260px; } }
+.liste { list-style: none; margin: 0; padding: 0 0 60px; }
+.liste li { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linie); }
+.blattsymbol { width: 38px; height: 48px; display: grid; place-items: end center; padding-bottom: 6px; font-size: 11px; font-weight: 800; color: #fff; background: var(--t, #62666f); clip-path: polygon(0 0, 70% 0, 100% 24%, 100% 100%, 0 100%); border-radius: 2px; }
+.liste .datei { color: inherit; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.liste .datei:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pruefen { margin-bottom: 28px; padding: 18px 16px 6px; background: light-dark(#fff3cc, #332a0d); border-radius: 4px; }
+.pruefen h3 { font-size: 19px; padding-bottom: 12px; }
+.pruefen .liste { padding: 0; }
+.pruefen .liste li { grid-template-columns: 42px minmax(0, 1fr); border-color: light-dark(#e3cf8c, #5a4a18); }
+.pruefen .reihe { grid-column: 2; }
+@media (min-width: 720px) { .pruefen .liste li { grid-template-columns: 42px minmax(0, 1fr) auto; } .pruefen .reihe { grid-column: 3; } }
+.stand { font-weight: 600; font-size: 14px; color: light-dark(#7a5200, #ffd666); }
+.stand.nein { color: var(--rot); }
+.knoepfe { display: flex; gap: 6px; }
+.knoepfe > * { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: var(--flaeche); color: inherit; border-radius: 4px; }
+.knoepfe svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+progress { width: 100%; height: 8px; accent-color: var(--blau); }
+.leer { padding: 28px 0 60px; border-top: 1px solid var(--linie); display: grid; gap: 14px; justify-items: start; max-width: 60ch; }
+.ziel { outline: 3px dashed var(--blau); outline-offset: 8px; }
+
+dialog { width: min(calc(100vw - 32px), 460px); max-height: calc(100dvh - 32px); overflow: auto; border: 0; border-radius: 6px; padding: 24px 20px; background: var(--grund); color: var(--text); }
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+dialog form, dialog > div { display: grid; gap: 16px; }
+dialog h2 { font-size: 22px; }
+.reihe { display: flex; flex-wrap: wrap; gap: 10px; }
+.reihe .weg { margin-inline-start: auto; }
+
+.verwalten { display: grid; gap: 44px; padding-block: 28px 64px; }
+.verwalten section { display: grid; gap: 16px; }
+.verwalten h3 { font-size: 22px; }
+.spalten { display: grid; gap: 28px; align-items: start; }
+@media (min-width: 800px) { .spalten { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+.spalten form { display: grid; gap: 14px; }
+.konten { list-style: none; margin: 0; padding: 0; }
+.konten li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linie); }
+.konten li > b { overflow-wrap: anywhere; }
+.konten select { width: auto; }
+.konten .reihe { grid-column: 1 / -1; }
+.vorschlaege { display: flex; flex-wrap: wrap; gap: 8px; }
+.zugang { background: var(--flaeche); padding: 18px 16px; border-radius: 4px; display: grid; gap: 14px; }
+.zettel { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.zettel div { border: 1.5px dashed var(--leise); padding: 10px 12px; background: var(--grund); font-size: 15px; overflow-wrap: anywhere; }
+.zettel code { font-size: 16px; font-weight: 700; }
+.balken { height: 14px; background: var(--flaeche); border-radius: 3px; overflow: hidden; }
+.balken i { display: block; height: 100%; background: var(--blau); }
+
+#hinweis { position: fixed; inset: auto 16px 16px; margin: 0 auto; width: fit-content; max-width: calc(100% - 32px); padding: 12px 18px; background: var(--text); color: var(--grund); border-radius: 4px; font-weight: 600; z-index: 5; }
+#hinweis:empty { display: none; }
+
+@media print {
+  body > *:not(#verwaltung), .verwalten > *:not(#sektion-konten), #sektion-konten > *:not(.zugang), .zugang > *:not(.zettel) { display: none !important; }
+  .verwalten, .zugang { display: block; padding: 0; background: none; }
+  .zettel { grid-template-columns: 1fr 1fr; }
+  .zettel div { break-inside: avoid; color: #000; background: #fff; }
+}
+</style>
+
+<header class="wand">
+  <div class="breite oben">
+    <h1 id="titel">Klassen-Cloud</h1>
+    <button id="konto" aria-haspopup="dialog"></button>
+  </div>
+  <nav class="breite regal" id="regal" aria-label="Fächer"></nav>
+</header>
+
+<main class="breite" id="dateien">
+  <div class="kopfzeile">
+    <h2 id="fachname"></h2>
+    <input id="suche" type="search" placeholder="Datei suchen" aria-label="Datei suchen">
+    <button class="haupt" id="hochladen" hidden>Hochladen</button>
+  </div>
+  <section class="pruefen" id="pruefen" hidden>
+    <h3 id="pruefen-titel"></h3>
+    <ul class="liste" id="pruefliste"></ul>
+  </section>
+  <ul class="liste" id="liste"></ul>
+  <div class="leer" id="leer" hidden></div>
+</main>
+
+<main class="breite" id="verwaltung" hidden>
+  <div class="verwalten">
+    <div class="reihe"><button id="zurueck">Zurück zu den Dateien</button></div>
+
+    <section id="sektion-konten">
+      <h3>Konten</h3>
+      <div class="zugang" id="zugang" hidden>
+        <p><b>Zugangsdaten</b><br>Die Passwörter siehst du nur jetzt. Kopier oder druck sie, bevor du die Seite verlässt.</p>
+        <div class="reihe">
+          <button class="haupt" id="z-kopieren">Alle kopieren</button>
+          <button id="z-drucken">Zettel drucken</button>
+          <button id="z-fertig">Fertig</button>
+        </div>
+        <div class="zettel" id="zettel"></div>
+      </div>
+      <div class="spalten">
+        <form id="k-neu">
+          <label>Neue Benutzernamen
+            <small>Einer pro Zeile, zum Beispiel Vorname und erster Buchstabe vom Nachnamen. Das Passwort wird für jeden ausgewürfelt.</small>
+            <textarea id="k-namen" autocapitalize="none" spellcheck="false" required></textarea>
+          </label>
+          <label>Berechtigung
+            <select id="k-rolle">
+              <option value="lesen">Nur ansehen und herunterladen</option>
+              <option value="hochladen">Auch hochladen, mit Freigabe durch Admins</option>
+              <option value="admin">Admin, darf alles</option>
+            </select>
+          </label>
+          <p class="meldung" role="alert"></p>
+          <button class="haupt">Konten anlegen</button>
+        </form>
+        <ul class="konten" id="k-liste"></ul>
+      </div>
+    </section>
+
+    <section>
+      <h3>Fächer</h3>
+      <div class="spalten">
+        <form id="f-neu">
+          <label>Neues Fach <input id="f-name" maxlength="40" required></label>
+          <div class="vorschlaege" id="f-vorschlaege"></div>
+          <p class="meldung" role="alert"></p>
+          <button class="haupt">Fach anlegen</button>
+        </form>
+        <ul class="konten" id="f-liste"></ul>
+      </div>
+    </section>
+
+    <section>
+      <h3>Titel der Seite</h3>
+      <div class="spalten">
+        <form id="t-form">
+          <label>Titel <small>Sehen nur angemeldete Personen</small><input id="t-titel" maxlength="40" required></label>
+          <p class="meldung" role="alert"></p>
+          <button class="haupt">Titel speichern</button>
+        </form>
+      </div>
+    </section>
+
+    <section>
+      <h3>Speicherplatz</h3>
+      <div class="balken"><i id="s-balken"></i></div>
+      <p id="s-text"></p>
+    </section>
+  </div>
+</main>
+
+<dialog id="d-konto" aria-labelledby="dk-name">
+  <div>
+    <h2 id="dk-name"></h2>
+    <button id="dk-verwalten" hidden>Konten und Fächer verwalten</button>
+    <form id="dk-passwort">
+      <label>Bisheriges Passwort <input id="p-alt" type="password" autocomplete="current-password" required></label>
+      <label>Neues Passwort <small>Mindestens 12 Zeichen</small><input id="p-neu" type="password" autocomplete="new-password" minlength="12" required></label>
+      <p class="meldung" role="alert"></p>
+      <button class="haupt">Passwort ändern</button>
+    </form>
+    <div class="reihe">
+      <button id="dk-zu">Schließen</button>
+      <button id="dk-ab" class="weg">Abmelden</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="d-hoch" aria-labelledby="dh-titel">
+  <form id="dh-form">
+    <h2 id="dh-titel">Dateien hochladen</h2>
+    <label>Fach <select id="dh-fach" required></select></label>
+    <label>Dateien <small id="dh-hinweis"></small><input id="dh-dateien" type="file" multiple required></label>
+    <p class="meldung" role="alert"></p>
+    <div class="reihe">
+      <button class="haupt">Hochladen</button>
+      <button type="button" data-zu>Abbrechen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="d-datei" aria-labelledby="dd-titel">
+  <form id="dd-form">
+    <h2 id="dd-titel">Datei bearbeiten</h2>
+    <label>Name <input id="dd-name" maxlength="180" required></label>
+    <label>Fach <select id="dd-fach" required></select></label>
+    <p class="meldung" role="alert"></p>
+    <div class="reihe">
+      <button class="haupt">Speichern</button>
+      <button type="button" data-zu>Abbrechen</button>
+      <button type="button" class="weg" id="dd-weg">Löschen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="d-ablehnen" aria-labelledby="da-titel">
+  <form id="da-form">
+    <h2 id="da-titel">Datei ablehnen</h2>
+    <p id="da-text"></p>
+    <label>Grund <small>Freiwillig. Sieht nur die Person, die sie hochgeladen hat.</small><input id="da-grund" maxlength="200"></label>
+    <p class="meldung" role="alert"></p>
+    <div class="reihe">
+      <button class="haupt">Ablehnen</button>
+      <button type="button" data-zu>Abbrechen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="d-pw" aria-labelledby="pw-titel">
+  <form id="pw-form">
+    <h2 id="pw-titel"></h2>
+    <label>Neues Passwort <small>Schreib ein eigenes hinein oder nimm den Vorschlag. Das alte gilt dann sofort nicht mehr.</small>
+      <input id="pw-feld" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    </label>
+    <p class="stand" id="pw-warnung"></p>
+    <p class="meldung" role="alert"></p>
+    <div class="reihe">
+      <button class="haupt">Passwort speichern</button>
+      <button type="button" id="pw-wuerfeln">Auswürfeln</button>
+      <button type="button" data-zu>Abbrechen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="d-frage">
+  <form method="dialog">
+    <p id="df-text"></p>
+    <div class="reihe">
+      <button value="ja" class="weg" id="df-ja"></button>
+      <button value="nein" autofocus>Abbrechen</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="hinweis" role="status"></div>
+
+<script nonce="__NONCE__">
+const FARBEN = ['#1f3f93', '#cf2e2e', '#1c7a4a', '#5d3a91', '#0d6f80', '#8a1f4d', '#2f6fc1', '#7a4a1f', '#3f5a1c', '#b3430f'];
+const TYPFARBE = { pdf: '#c22a22', doc: '#2456b3', docx: '#2456b3', odt: '#2456b3', ppt: '#bf4a14', pptx: '#bf4a14', odp: '#bf4a14', xls: '#1b7343', xlsx: '#1b7343', ods: '#1b7343', csv: '#1b7343', png: '#6a3d9a', jpg: '#6a3d9a', jpeg: '#6a3d9a', gif: '#6a3d9a', webp: '#6a3d9a' };
+const OFFEN = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt'];
+const FACHIDEEN = ['Deutsch', 'Italienisch', 'Englisch', 'Mathematik', 'Geschichte', 'Biologie', 'Chemie', 'Physik', 'Informatik', 'Sport'];
+
+let d = null, laeuft = [], bearbeitet = null, konten = [];
+
+const endung = (n) => n.includes('.') ? n.split('.').pop().toLowerCase() : '';
+const groesse = (b) => b < 1e6 ? (b && Math.max(1, Math.round(b / 1e3))) + ' KB' : (b / 1e6).toLocaleString('de', { maximumFractionDigits: 1 }) + ' MB';
+const frei = () => d.dateien.filter((x) => x.status === 'frei');
+const zuPruefen = () => d.ich.rolle === 'admin' ? d.dateien.filter((x) => x.status === 'wartet') : [];
+const darfHoch = () => d.ich.rolle !== 'lesen';
+const darfAendern = (x) => d.ich.rolle === 'admin' || (d.ich.rolle === 'hochladen' && x.von === d.ich.name);
+const gewaehlt = () => { const m = /^#fach-(\d+)$/.exec(location.hash); return m ? d.faecher.find((f) => f.id === +m[1]) : null; };
+
+function wann(t) {
+  const tag = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const z = new Date(t), tage = Math.round((tag(new Date()) - tag(z)) / 864e5);
+  if (tage <= 0) return 'heute';
+  if (tage === 1) return 'gestern';
+  return 'am ' + z.toLocaleDateString('de', { day: 'numeric', month: 'long', year: z.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+
+let hinweisUhr;
+function hinweis(text) {
+  $('hinweis').textContent = text;
+  clearTimeout(hinweisUhr);
+  hinweisUhr = setTimeout(() => { $('hinweis').textContent = ''; }, 4500);
+}
+
+// Wie api(), aber bei abgelaufener Anmeldung zurück zur Anmeldeseite
+async function ruf(art, weg, koerper) {
+  try { return await api(art, weg, koerper); }
+  catch (f) { if (f.status === 401) location.reload(); throw f; }
+}
+
+function fragen(text, ja) {
+  $('df-text').textContent = text;
+  $('df-ja').textContent = ja;
+  const f = $('d-frage');
+  f.returnValue = 'nein';
+  f.showModal();
+  return new Promise((gut) => f.addEventListener('close', () => gut(f.returnValue === 'ja'), { once: true }));
+}
+
+function symbol(pfad) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', pfad);
+  s.append(p);
+  return s;
+}
+
+function faecherwahl(feld, wert) {
+  feld.replaceChildren(...d.faecher.map((f) => el('option', { value: String(f.id) }, f.name)));
+  if (wert) feld.value = String(wert);
+}
+
+/* ---------- Zeichnen ---------- */
+
+function zeichnen() {
+  const verwalten = location.hash === '#verwalten' && d.ich.rolle === 'admin';
+  $('dateien').hidden = verwalten;
+  $('verwaltung').hidden = !verwalten;
+  $('titel').textContent = document.title = d.titel;
+  $('konto').textContent = d.ich.name;
+  regalZeichnen(verwalten);
+  if (verwalten) verwaltungZeichnen(); else listeZeichnen();
+}
+
+function regalZeichnen(verwalten) {
+  const jetzt = gewaehlt();
+  const ordner = (name, ziel, anzahl, farbe, an) => {
+    const k = el('button', {
+      klasse: 'ordner', 'aria-pressed': String(an), 'aria-label': name + ', ' + anzahl + (anzahl === 1 ? ' Datei' : ' Dateien'),
+      onclick: () => { $('suche').value = ''; location.hash = ziel; }
+    }, el('span', { klasse: 'schild' }, name), el('span', { klasse: 'griff' }, String(anzahl)));
+    k.style.setProperty('--f', farbe);
+    return k;
+  };
+  const stelle = $('regal').scrollLeft;
+  $('regal').replaceChildren(
+    ordner('Alle', 'alle', frei().length, '#2a2d34', !jetzt && !verwalten),
+    ...d.faecher.map((f) => ordner(f.name, 'fach-' + f.id, frei().filter((x) => x.fach === f.id).length, FARBEN[(f.id - 1) % FARBEN.length], jetzt === f && !verwalten)));
+  $('regal').scrollLeft = stelle;
+}
+
+function listeZeichnen() {
+  const fach = gewaehlt();
+  const suche = $('suche').value.trim().toLowerCase();
+  const warten = zuPruefen().filter((x) => !fach || x.fach === fach.id);
+  const alle = d.dateien.filter((x) => (!fach || x.fach === fach.id) && !warten.includes(x));
+  const treffer = alle.filter((x) => x.name.toLowerCase().includes(suche));
+  $('fachname').textContent = fach ? fach.name : 'Alle Dateien';
+  $('hochladen').hidden = !darfHoch() || !d.faecher.length;
+  $('suche').hidden = !alle.length;
+
+  const zeile = (x) => {
+    const e = endung(x.name), zeig = OFFEN.includes(e);
+    const s = el('span', { klasse: 'blattsymbol', 'aria-hidden': 'true' }, e.slice(0, 4).toUpperCase());
+    if (TYPFARBE[e]) s.style.setProperty('--t', TYPFARBE[e]);
+    const f = fach ? null : d.faecher.find((y) => y.id === x.fach);
+    if (x.status === 'abgelehnt') {
+      return el('li', {}, s,
+        el('div', {}, el('b', {}, x.name), el('p', { klasse: 'stand nein' }, 'Abgelehnt' + (x.grund ? ': ' + x.grund : ''))),
+        el('button', { onclick: async () => {
+          try { await ruf('DELETE', '/api/dateien/' + x.id); d.dateien = d.dateien.filter((y) => y !== x); zeichnen(); } catch (y) { hinweis(y.message); }
+        } }, 'Ok'));
+    }
+    const pruefen = warten.includes(x);
+    return el('li', {}, s,
+      el('div', {},
+        el('a', zeig ? { klasse: 'datei', href: '/datei/' + x.id, target: '_blank', rel: 'noopener' } : { klasse: 'datei', href: '/datei/' + x.id + '?laden' }, x.name),
+        el('p', { klasse: 'klein' }, (f ? f.name + ', ' : '') + groesse(x.groesse) + ', ' + wann(x.am) + ' von ' + x.von),
+        x.status === 'wartet' && !pruefen ? el('p', { klasse: 'stand' }, 'Wartet auf Freigabe, sehen nur du und die Admins') : null),
+      pruefen ? el('div', { klasse: 'reihe' },
+        el('button', { klasse: 'haupt', onclick: (e) => freigeben(x, e.target) }, 'Freigeben'),
+        el('button', { onclick: () => ablehnenOeffnen(x) }, 'Ablehnen')) :
+      el('div', { klasse: 'knoepfe' },
+        darfAendern(x) ? el('button', { 'aria-label': x.name + ' bearbeiten', title: 'Bearbeiten', onclick: () => dateiOeffnen(x) }, symbol('M4 20h4L19 9l-4-4L4 16zM13 7l4 4')) : null,
+        ladeknopf(x)));
+  };
+  $('liste').replaceChildren(
+    ...laeuft.filter((u) => !fach || u.fach === fach.id).map((u) => u.zeile),
+    ...treffer.map(zeile));
+
+  $('pruefen').hidden = !warten.length;
+  $('pruefen-titel').textContent = warten.length === 1 ? '1 Datei wartet auf deine Freigabe' : warten.length + ' Dateien warten auf deine Freigabe';
+  $('pruefliste').replaceChildren(...warten.map(zeile));
+
+  const leer = $('leer');
+  leer.hidden = treffer.length > 0 || laeuft.length > 0 || (warten.length > 0 && !suche);
+  if (leer.hidden) return;
+  const inhalt = [];
+  if (suche) inhalt.push(el('p', {}, 'Keine Datei heißt so. Prüf die Schreibweise oder such unter „Alle“.'));
+  else if (!d.faecher.length) {
+    inhalt.push(el('p', {}, d.ich.rolle === 'admin' ? 'Leg zuerst die Fächer an. Jedes Fach bekommt oben einen eigenen Ordner.' : 'Hier ist noch nichts. Der Admin muss zuerst die Fächer anlegen.'));
+    if (d.ich.rolle === 'admin') inhalt.push(el('button', { klasse: 'haupt', onclick: () => { location.hash = 'verwalten'; } }, 'Fächer anlegen'));
+  } else inhalt.push(el('p', {}, darfHoch() ? 'Noch keine Dateien. Tipp auf „Hochladen“ oder zieh Dateien hierher.' : 'Noch keine Dateien in diesem Ordner.'));
+  leer.replaceChildren(...inhalt);
+}
+
+const ladeknopf = (x) => el('a', { href: '/datei/' + x.id + '?laden', 'aria-label': x.name + ' herunterladen', title: 'Herunterladen' }, symbol('M12 4v11m-5-5 5 5 5-5M5 20h14'));
+
+/* ---------- Freigabe (nur Admin) ---------- */
+
+async function freigeben(x, knopf) {
+  knopf.disabled = true;
+  try { Object.assign(x, await ruf('POST', '/api/dateien/' + x.id + '/freigeben')); hinweis('Freigegeben, jetzt sehen es alle'); }
+  catch (f) { hinweis(f.message); await neuLaden(); }
+  zeichnen();
+}
+let abzulehnen = null;
+function ablehnenOeffnen(x) {
+  abzulehnen = x;
+  $('da-text').textContent = '„' + x.name + '“ von ' + x.von + ' wird gelöscht und für niemanden sichtbar.';
+  $('da-form').reset();
+  $('da-form').querySelector('.meldung').textContent = '';
+  $('d-ablehnen').showModal();
+}
+formular($('da-form'), async () => {
+  const x = abzulehnen;
+  await ruf('POST', '/api/dateien/' + x.id + '/ablehnen', { grund: $('da-grund').value });
+  $('d-ablehnen').close();
+  d.dateien = d.dateien.filter((y) => y !== x);
+  zeichnen();
+  hinweis('Abgelehnt');
+});
+
+/* ---------- Hochladen ---------- */
+
+async function hochladen(dateien, fach) {
+  const reihe = [...dateien].map((datei) => {
+    const balken = el('progress', { max: 1, value: 0 });
+    const text = el('p', { klasse: 'klein' }, 'Wartet');
+    const u = { datei, fach, balken, text };
+    u.zeile = el('li', {}, el('span', { klasse: 'blattsymbol', 'aria-hidden': 'true' }, endung(datei.name).slice(0, 4).toUpperCase()), el('div', {}, el('b', {}, datei.name), balken, text), el('span'));
+    return u;
+  });
+  laeuft.push(...reihe);
+  listeZeichnen();
+  let fertig = 0;
+  for (const u of reihe) {
+    try {
+      if (!u.datei.size) throw new Error('Die Datei ist leer.');
+      if (u.datei.size > d.grenzen.datei) throw new Error('Die Datei ist größer als 25 MB.');
+      d.dateien.unshift(await senden(u));
+      laeuft = laeuft.filter((x) => x !== u);
+      fertig++;
+      zeichnen();
+    } catch (f) {
+      u.balken.hidden = true;
+      u.text.className = 'meldung';
+      u.text.textContent = f.message;
+      u.zeile.lastElementChild.replaceWith(el('button', { onclick: () => { laeuft = laeuft.filter((x) => x !== u); listeZeichnen(); } }, 'Ok'));
+    }
+  }
+  if (fertig) hinweis((fertig === 1 ? 'Datei hochgeladen' : fertig + ' Dateien hochgeladen') + (d.ich.rolle === 'admin' ? '' : ', ein Admin muss noch freigeben'));
+}
+
+function senden(u) {
+  return new Promise((gut, schlecht) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', '/api/dateien?fach=' + u.fach + '&name=' + encodeURIComponent(u.datei.name));
+    x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.upload.onprogress = (e) => {
+      u.balken.value = e.loaded / u.datei.size;
+      u.text.textContent = e.loaded < u.datei.size ? groesse(e.loaded) + ' von ' + groesse(u.datei.size) : 'Wird gespeichert';
+    };
+    x.onerror = () => schlecht(new Error('Die Verbindung ist abgebrochen. Lad die Datei noch einmal hoch.'));
+    x.onload = () => {
+      let a = {};
+      try { a = JSON.parse(x.responseText); } catch {}
+      if (x.status === 401) location.reload();
+      x.status === 201 ? gut(a) : schlecht(new Error(a.fehler || 'Das Hochladen hat nicht geklappt.'));
+    };
+    x.send(u.datei);
+  });
+}
+
+function hochladenOeffnen(dateien) {
+  const fach = gewaehlt();
+  faecherwahl($('dh-fach'), fach && fach.id);
+  $('dh-hinweis').textContent = 'Höchstens 25 MB pro Datei.' + (d.ich.rolle === 'admin' ? '' : ' Die anderen sehen sie erst, wenn ein Admin sie freigibt.');
+  $('dh-dateien').value = '';
+  if (dateien) $('dh-dateien').files = dateien;
+  $('d-hoch').showModal();
+}
+$('hochladen').addEventListener('click', () => hochladenOeffnen());
+formular($('dh-form'), async () => {
+  const dateien = [...$('dh-dateien').files], fach = +$('dh-fach').value;
+  $('d-hoch').close();
+  location.hash = 'fach-' + fach;
+  hochladen(dateien, fach);
+});
+
+addEventListener('dragover', (e) => {
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault();
+  if (darfHoch() && d.faecher.length) $('dateien').classList.add('ziel');
+});
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('dateien').classList.remove('ziel'); });
+addEventListener('drop', (e) => {
+  if (!e.dataTransfer.files.length) return;
+  e.preventDefault();
+  $('dateien').classList.remove('ziel');
+  if (!darfHoch() || !d.faecher.length || !$('verwaltung').hidden || document.querySelector('dialog[open]')) return;
+  const fach = gewaehlt();
+  fach ? hochladen(e.dataTransfer.files, fach.id) : hochladenOeffnen(e.dataTransfer.files);
+});
+addEventListener('beforeunload', (e) => { if (laeuft.some((u) => !u.balken.hidden)) e.preventDefault(); });
+
+/* ---------- Datei bearbeiten ---------- */
+
+function dateiOeffnen(x) {
+  bearbeitet = x;
+  $('dd-name').value = x.name;
+  faecherwahl($('dd-fach'), x.fach);
+  $('dd-form').querySelector('.meldung').textContent = '';
+  $('d-datei').showModal();
+}
+formular($('dd-form'), async () => {
+  Object.assign(bearbeitet, await ruf('PATCH', '/api/dateien/' + bearbeitet.id, { name: $('dd-name').value, fach: +$('dd-fach').value }));
+  $('d-datei').close();
+  zeichnen();
+  hinweis(bearbeitet.status === 'wartet' && d.ich.rolle !== 'admin' ? 'Gespeichert, ein Admin muss die Änderung freigeben' : 'Gespeichert');
+});
+$('dd-weg').addEventListener('click', async () => {
+  const x = bearbeitet;
+  $('d-datei').close();
+  if (!(await fragen('„' + x.name + '“ für alle löschen? Das lässt sich nicht rückgängig machen.', 'Löschen'))) return;
+  try {
+    await ruf('DELETE', '/api/dateien/' + x.id);
+    d.dateien = d.dateien.filter((y) => y !== x);
+    zeichnen();
+    hinweis('Gelöscht');
+  } catch (f) { hinweis(f.message); }
+});
+
+/* ---------- Eigenes Konto ---------- */
+
+$('konto').addEventListener('click', () => {
+  $('dk-name').textContent = d.ich.name;
+  $('dk-verwalten').hidden = d.ich.rolle !== 'admin';
+  $('dk-passwort').reset();
+  $('dk-passwort').querySelector('.meldung').textContent = '';
+  $('d-konto').showModal();
+});
+$('dk-zu').addEventListener('click', () => $('d-konto').close());
+$('dk-verwalten').addEventListener('click', () => { $('d-konto').close(); location.hash = 'verwalten'; });
+$('dk-ab').addEventListener('click', async () => { try { await api('POST', '/api/abmelden'); } catch {} location.href = '/'; });
+formular($('dk-passwort'), async () => {
+  const alt = await schluessel(d.ich.name, $('p-alt').value), neu = await schluessel(d.ich.name, $('p-neu').value);
+  await ruf('POST', '/api/passwort', { alt, neu });
+  $('d-konto').close();
+  hinweis('Passwort geändert');
+});
+for (const k of document.querySelectorAll('[data-zu]')) k.addEventListener('click', () => k.closest('dialog').close());
+
+/* ---------- Verwaltung ---------- */
+
+// 12 Zeichen ohne leicht verwechselbare wie 0/o oder 1/l
+function neuesPasswort() {
+  const z = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let t = '';
+  while (t.length < 12) {
+    const [n] = crypto.getRandomValues(new Uint8Array(1));
+    if (n < 248) t += z[n % 31];
+  }
+  return t.slice(0, 4) + '-' + t.slice(4, 8) + '-' + t.slice(8);
+}
+
+const zugaenge = [];
+function zugangZeigen() {
+  $('zugang').hidden = !zugaenge.length;
+  $('zettel').replaceChildren(...zugaenge.map((z) => el('div', {}, location.host, el('br'), 'Benutzername: ', el('code', {}, z.name), el('br'), 'Passwort: ', el('code', {}, z.passwort))));
+}
+$('z-kopieren').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(location.origin + '\n\n' + zugaenge.map((z) => 'Benutzername: ' + z.name + '\nPasswort: ' + z.passwort).join('\n\n'));
+    hinweis('Kopiert');
+  } catch { hinweis('Kopieren geht hier nicht. Markier die Zettel und kopier sie von Hand.'); }
+});
+$('z-drucken').addEventListener('click', () => print());
+$('z-fertig').addEventListener('click', () => { zugaenge.length = 0; zugangZeigen(); });
+
+async function verwaltungZeichnen() {
+  $('t-titel').value = d.titel;
+  const summe = d.dateien.reduce((s, x) => s + x.groesse, 0);
+  $('s-balken').style.width = Math.min(100, summe / d.grenzen.gesamt * 100) + '%';
+  $('s-text').textContent = groesse(summe) + ' von 1 GB belegt';
+  faecherZeichnen();
+  try { konten = await ruf('GET', '/api/benutzer'); } catch (f) { hinweis(f.message); }
+  kontenZeichnen();
+}
+
+let pwKonto = null;
+function pwPruefen() {
+  const n = $('pw-feld').value.length;
+  $('pw-warnung').textContent = n && n < 8 && pwKonto.rolle !== 'admin' ? 'Sehr kurz und leicht zu erraten. Geht, aber besser sind 8 Zeichen oder mehr.' : '';
+}
+function passwortOeffnen(k) {
+  pwKonto = k;
+  $('pw-titel').textContent = 'Passwort für ' + k.name;
+  $('pw-feld').value = neuesPasswort();
+  $('pw-form').querySelector('.meldung').textContent = '';
+  pwPruefen();
+  $('d-pw').showModal();
+  $('pw-feld').select();
+}
+$('pw-feld').addEventListener('input', pwPruefen);
+$('pw-wuerfeln').addEventListener('click', () => { $('pw-feld').value = neuesPasswort(); pwPruefen(); });
+formular($('pw-form'), async () => {
+  const k = pwKonto, passwort = $('pw-feld').value;
+  if (passwort !== passwort.trim()) throw new Error('Am Anfang oder Ende steht ein Leerzeichen. Lösch es zuerst.');
+  if (k.rolle === 'admin' && passwort.length < 12) throw new Error('Admins dürfen alles, deshalb braucht dieses Passwort mindestens 12 Zeichen.');
+  await ruf('PATCH', '/api/benutzer/' + encodeURIComponent(k.name), { schluessel: await schluessel(k.name, passwort) });
+  const i = zugaenge.findIndex((z) => z.name === k.name);
+  if (i >= 0) zugaenge.splice(i, 1);
+  zugaenge.push({ name: k.name, passwort });
+  $('d-pw').close();
+  zugangZeigen();
+  $('zugang').scrollIntoView({ block: 'start' });
+  hinweis('Passwort gespeichert');
+});
+
+function kontenZeichnen() {
+  $('k-liste').replaceChildren(...konten.map((k) => {
+    if (k.name === d.ich.name) return el('li', {}, el('b', {}, k.name), el('span', { klasse: 'klein' }, 'Das bist du'));
+    const wahl = el('select', { 'aria-label': 'Berechtigung von ' + k.name, onchange: async () => {
+      try { await ruf('PATCH', '/api/benutzer/' + encodeURIComponent(k.name), { rolle: wahl.value }); k.rolle = wahl.value; hinweis('Berechtigung geändert'); }
+      catch (f) { wahl.value = k.rolle; hinweis(f.message); }
+    } }, el('option', { value: 'lesen' }, 'Ansehen'), el('option', { value: 'hochladen' }, 'Hochladen'), el('option', { value: 'admin' }, 'Admin'));
+    wahl.value = k.rolle;
+    return el('li', {}, el('b', {}, k.name), wahl,
+      el('div', { klasse: 'reihe' },
+        el('button', { onclick: () => passwortOeffnen(k) }, 'Passwort ändern'),
+        el('button', { klasse: 'weg', onclick: async () => {
+          if (!(await fragen('Das Konto „' + k.name + '“ löschen? Die hochgeladenen Dateien bleiben.', 'Löschen'))) return;
+          try { await ruf('DELETE', '/api/benutzer/' + encodeURIComponent(k.name)); konten = konten.filter((x) => x !== k); kontenZeichnen(); hinweis('Konto gelöscht'); }
+          catch (f) { hinweis(f.message); }
+        } }, 'Löschen')));
+  }));
+}
+
+formular($('k-neu'), async () => {
+  const namen = [...new Set($('k-namen').value.split(/[\n,;]+/).map(alsName).filter(Boolean))];
+  const offen = [], fehler = [];
+  for (const name of namen) {
+    try {
+      const passwort = neuesPasswort();
+      const k = await ruf('POST', '/api/benutzer', { name, rolle: $('k-rolle').value, schluessel: await schluessel(name, passwort) });
+      konten.push(k);
+      zugaenge.push({ name, passwort });
+    } catch (f) { offen.push(name); if (!fehler.includes(f.message)) fehler.push(f.message); }
+  }
+  konten.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  $('k-namen').value = offen.join('\n');
+  kontenZeichnen();
+  zugangZeigen();
+  if (offen.length < namen.length) $('zugang').scrollIntoView({ block: 'start' });
+  if (fehler.length) throw new Error(fehler.join(' '));
+});
+
+async function fachAnlegen(name) {
+  d.faecher.push(await ruf('POST', '/api/faecher', { name }));
+  d.faecher.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  regalZeichnen(true);
+  faecherZeichnen();
+}
+formular($('f-neu'), async () => { await fachAnlegen($('f-name').value); $('f-name').value = ''; });
+
+function faecherZeichnen() {
+  const da = d.faecher.map((f) => f.name.toLowerCase());
+  $('f-vorschlaege').replaceChildren(...FACHIDEEN.filter((n) => !da.includes(n.toLowerCase())).map((n) =>
+    el('button', { type: 'button', onclick: async (e) => { e.target.disabled = true; try { await fachAnlegen(n); } catch (f) { e.target.disabled = false; hinweis(f.message); } } }, '+ ' + n)));
+  $('f-liste').replaceChildren(...d.faecher.map((f) => {
+    const feld = el('input', { value: f.name, maxlength: '40', 'aria-label': 'Name von ' + f.name, onchange: async () => {
+      try { Object.assign(f, await ruf('PATCH', '/api/faecher/' + f.id, { name: feld.value })); regalZeichnen(true); hinweis('Umbenannt'); }
+      catch (x) { feld.value = f.name; hinweis(x.message); }
+    } });
+    return el('li', {}, feld, el('button', { klasse: 'weg', onclick: async () => {
+      if (!(await fragen('Das Fach „' + f.name + '“ löschen?', 'Löschen'))) return;
+      try { await ruf('DELETE', '/api/faecher/' + f.id); d.faecher = d.faecher.filter((x) => x !== f); regalZeichnen(true); faecherZeichnen(); hinweis('Fach gelöscht'); }
+      catch (x) { hinweis(x.message); }
+    } }, 'Löschen'));
+  }));
+}
+
+formular($('t-form'), async () => {
+  d.titel = (await ruf('PATCH', '/api/einstellungen', { titel: $('t-titel').value })).titel;
+  $('titel').textContent = document.title = d.titel;
+  hinweis('Titel gespeichert');
+});
+$('zurueck').addEventListener('click', () => { location.hash = 'alle'; });
+
+/* ---------- Start ---------- */
+
+$('suche').addEventListener('input', listeZeichnen);
+addEventListener('hashchange', () => { zeichnen(); if (location.hash === '#verwalten') scrollTo(0, 0); });
+
+let geladen = 0;
+async function neuLaden() {
+  d = await ruf('GET', '/api/daten');
+  geladen = Date.now();
+}
+// Beim Zurückkommen auf die Seite Neues holen, aber nichts stören, was gerade offen ist
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !d || Date.now() - geladen < 20000) return;
+  const frei = () => !laeuft.length && $('verwaltung').hidden && !document.querySelector('dialog[open]');
+  if (!frei()) return;
+  try { const neu = await ruf('GET', '/api/daten'); if (frei()) { d = neu; geladen = Date.now(); zeichnen(); } } catch {}
+});
+neuLaden().then(zeichnen).catch((f) => hinweis(f.message));
+</script>
+</body>
+</html>
