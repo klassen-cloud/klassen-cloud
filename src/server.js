@@ -15,6 +15,7 @@ const MAX_GESAMT = 1000 * 1000 * 1000;     // 1 GB im Gratis-Tarif
 const SITZUNG_TAGE = 30;
 const COOKIE = '__Host-sitzung';
 const ROLLEN = ['lesen', 'hochladen', 'admin'];
+const PROTOKOLL_TAGE = 30;                  // so lange bleiben Anmeldungen samt IP gespeichert
 
 // Nur diese Typen öffnen sich im Browser, alles andere wird heruntergeladen.
 const IM_BROWSER = {
@@ -103,9 +104,10 @@ async function verteilen(request, env) {
       if (id && tun === 'ablehnen' && art === 'POST') return dateiAblehnen(request, env, ich, id);
     }
 
-    if (was === 'faecher' || was === 'benutzer' || was === 'einstellungen') {
+    if (was === 'faecher' || was === 'benutzer' || was === 'einstellungen' || was === 'anmeldungen') {
       if (ich.rolle !== 'admin') throw new Fehler(403, 'Das darf nur ein Admin.');
       if (was === 'einstellungen' && art === 'PATCH') return einstellungen(request, env);
+      if (was === 'anmeldungen' && !id && art === 'GET') return protokollLesen(env);
       if (was === 'faecher') {
         if (!id && art === 'POST') return fachNeu(request, env);
         if (id && art === 'PATCH') return fachUmbenennen(request, env, id);
@@ -135,7 +137,9 @@ async function tabellen(env) {
     'CREATE TABLE IF NOT EXISTS faecher (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE)',
     'CREATE TABLE IF NOT EXISTS dateien (id TEXT PRIMARY KEY, fach INTEGER NOT NULL, name TEXT NOT NULL, groesse INTEGER NOT NULL, von TEXT NOT NULL, am INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS versuche (schluessel TEXT PRIMARY KEY, anzahl INTEGER NOT NULL, bis INTEGER NOT NULL)',
-    'CREATE TABLE IF NOT EXISTS einstellungen (schluessel TEXT PRIMARY KEY, wert TEXT NOT NULL)'
+    'CREATE TABLE IF NOT EXISTS einstellungen (schluessel TEXT PRIMARY KEY, wert TEXT NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS anmeldungen (id INTEGER PRIMARY KEY AUTOINCREMENT, am INTEGER NOT NULL, name TEXT NOT NULL, ergebnis TEXT NOT NULL, ip TEXT NOT NULL, land TEXT NOT NULL, ort TEXT NOT NULL, geraet TEXT NOT NULL)',
+    'CREATE INDEX IF NOT EXISTS anmeldungen_am ON anmeldungen (am)'
   ].map((sql) => env.DB.prepare(sql)));
   // Ältere Version ohne Freigabe: Spalten nachrüsten, vorhandene Dateien bleiben freigegeben
   for (const [spalte, art] of [['status', "TEXT NOT NULL DEFAULT 'frei'"], ['grund', "TEXT NOT NULL DEFAULT ''"]]) {
@@ -217,16 +221,70 @@ async function bremse(request, env, name) {
 async function anmelden(request, env) {
   const d = await daten(request);
   const name = String(d.name || '').trim().toLowerCase().slice(0, 64);
-  const zaehler = await bremse(request, env, name);
+  const zaehler = await gebremst(request, env, name);
   const b = await env.DB.prepare('SELECT * FROM benutzer WHERE name = ?').bind(name).first();
   const soll = b ? b.hash : '-';
   const ist = await passwortHash(env, b ? b.salz : 'niemand', String(d.schluessel || ''));
   if (!(await gleich(soll, ist)) || !b) {
     await zaehler.falsch();
+    await protokoll(request, env, name, b ? 'falsches_passwort' : 'unbekannt');
     throw new Fehler(401, 'Benutzername oder Passwort stimmt nicht.');
   }
   await zaehler.richtig();
+  await protokoll(request, env, b.name, 'ok');
   return json({ ok: true }, 200, { 'Set-Cookie': await sitzungStarten(env, b.name) });
+}
+
+// Wie bremse(), schreibt aber gesperrte Versuche ins Protokoll
+async function gebremst(request, env, name) {
+  try {
+    return await bremse(request, env, name);
+  } catch (e) {
+    if (e instanceof Fehler && e.status === 429) await protokoll(request, env, name, 'gesperrt');
+    throw e;
+  }
+}
+
+/* ---------- Anmelde-Protokoll (nur für Admins sichtbar) ---------- */
+
+// Kurz und lesbar: „Chrome auf Android“. Mehr braucht man nicht, um ein fremdes Gerät zu erkennen.
+function geraet(ua) {
+  const t = String(ua || '');
+  const browser = /Edg\//.test(t) ? 'Edge' : /SamsungBrowser/.test(t) ? 'Samsung Internet' : /OPR\//.test(t) ? 'Opera'
+    : /Firefox\//.test(t) ? 'Firefox' : /Chrome\//.test(t) ? 'Chrome' : /Safari\//.test(t) ? 'Safari' : '';
+  const system = /iPhone/.test(t) ? 'iPhone' : /iPad/.test(t) ? 'iPad' : /Android/.test(t) ? 'Android' : /CrOS/.test(t) ? 'Chromebook'
+    : /Windows/.test(t) ? 'Windows' : /Mac OS X|Macintosh/.test(t) ? 'Mac' : /Linux/.test(t) ? 'Linux' : '';
+  if (browser && system) return browser + ' auf ' + system;
+  return browser || system || (t ? t.slice(0, 60) : 'unbekannt');
+}
+
+// Ein Fehler hier darf nie die Anmeldung selbst verhindern
+async function protokoll(request, env, name, ergebnis) {
+  try {
+    const cf = request.cf || {};
+    const ort = [cf.city, cf.region].filter(Boolean).join(', ');
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM anmeldungen WHERE am < ?').bind(Date.now() - PROTOKOLL_TAGE * 864e5),
+      env.DB.prepare('INSERT INTO anmeldungen (am, name, ergebnis, ip, land, ort, geraet) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(
+        Date.now(),
+        String(name || '').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 64) || '(leer)',
+        ergebnis,
+        String(request.headers.get('CF-Connecting-IP') || 'unbekannt').slice(0, 64),
+        String(cf.country || '').slice(0, 2),
+        ort.slice(0, 80),
+        geraet(request.headers.get('User-Agent')).slice(0, 80)
+      )
+    ]);
+  } catch (e) {
+    console.error('Protokoll', e);
+  }
+}
+
+async function protokollLesen(env) {
+  const r = await env.DB.prepare(
+    'SELECT am, name, ergebnis, ip, land, ort, geraet FROM anmeldungen WHERE am >= ? ORDER BY am DESC, id DESC LIMIT 500'
+  ).bind(Date.now() - PROTOKOLL_TAGE * 864e5).all();
+  return json({ tage: PROTOKOLL_TAGE, eintraege: r.results });
 }
 
 async function abmelden(request, env) {
@@ -238,9 +296,10 @@ async function abmelden(request, env) {
 // Erstes Admin-Konto. Geht nur, solange es keinen Admin gibt, und nur mit dem GEHEIMNIS.
 async function einrichten(request, env) {
   const d = await daten(request);
-  const zaehler = await bremse(request, env, 'einrichten');
+  const zaehler = await gebremst(request, env, '(einrichten)');
   if (!(await gleich(String(d.geheimnis || '').trim(), env.GEHEIMNIS.trim()))) {
     await zaehler.falsch();
+    await protokoll(request, env, '(einrichten)', 'falsches_geheimnis');
     throw new Fehler(401, 'Das Geheimnis stimmt nicht mit dem in Cloudflare überein.');
   }
   const name = benutzername(d.name);
