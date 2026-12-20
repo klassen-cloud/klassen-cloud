@@ -14,6 +14,8 @@
 @media (prefers-reduced-motion: reduce) { .ordner { transition: none; } }
 .ordner:focus-visible { outline-offset: -5px; outline-color: #fff; }
 
+.warnung { margin-top: 24px; padding: 16px 18px; display: grid; gap: 12px; justify-items: start; background: light-dark(#ffe4df, #3a1613); border-left: 6px solid var(--rot); border-radius: 4px; }
+.warnung p { font-weight: 600; max-width: 65ch; }
 .kopfzeile { display: flex; flex-wrap: wrap; gap: 14px 12px; align-items: center; padding-block: 26px 14px; }
 .kopfzeile h2 { font-size: 26px; flex: 1; }
 .kopfzeile input { order: 1; flex: 1 0 100%; }
@@ -84,6 +86,10 @@ dialog h2 { font-size: 22px; }
 </header>
 
 <main class="breite" id="dateien">
+  <section class="warnung" id="warnung" role="status" hidden>
+    <p id="warnung-text"></p>
+    <button id="warnung-knopf">Speicherplatz ansehen</button>
+  </section>
   <div class="kopfzeile">
     <h2 id="fachname"></h2>
     <input id="suche" type="search" placeholder="Datei suchen" aria-label="Datei suchen">
@@ -319,8 +325,26 @@ function zeichnen() {
   $('titel').textContent = document.title = d.titel;
   $('konto').textContent = d.ich.name;
   regalZeichnen(verwalten);
+  warnungZeichnen();
   if (verwalten) verwaltungZeichnen(); else listeZeichnen();
 }
+
+// Ab dieser Menge sehen Admins oben eine Warnung, damit noch Zeit zum Sichern bleibt
+const WARNUNG_AB = 900 * 1000 * 1000;
+// Admins sehen alle Dateien, die Platz belegen. Abgelehnte zählen mit 0.
+const belegt = () => d.dateien.reduce((s, x) => s + x.groesse, 0);
+
+function warnungZeichnen() {
+  const summe = belegt();
+  const zeigen = d.ich.rolle === 'admin' && summe >= WARNUNG_AB;
+  $('warnung').hidden = !zeigen;
+  if (!zeigen) return;
+  const rest = d.grenzen.gesamt - summe;
+  $('warnung-text').textContent = rest > 0
+    ? 'Nur noch ' + groesse(rest) + ' von 1 GB frei. Speichert ältere Dateien auf einen Stick und löscht sie dann hier, sonst kann bald niemand mehr hochladen.'
+    : 'Der Speicher ist voll, Hochladen geht nicht mehr. Speichert ältere Dateien auf einen Stick und löscht sie dann hier.';
+}
+$('warnung-knopf').addEventListener('click', () => { location.hash = 'verwalten'; });
 
 function regalZeichnen(verwalten) {
   const jetzt = gewaehlt();
@@ -601,9 +625,10 @@ $('z-fertig').addEventListener('click', () => { zugaenge.length = 0; zugangZeige
 
 async function verwaltungZeichnen() {
   $('t-titel').value = d.titel;
-  const summe = d.dateien.reduce((s, x) => s + x.groesse, 0);
+  const summe = belegt();
   $('s-balken').style.width = Math.min(100, summe / d.grenzen.gesamt * 100) + '%';
-  $('s-text').textContent = groesse(summe) + ' von 1 GB belegt';
+  $('s-balken').style.background = summe >= WARNUNG_AB ? 'var(--rot)' : '';
+  $('s-text').textContent = groesse(summe) + ' von 1 GB belegt, noch ' + groesse(Math.max(0, d.grenzen.gesamt - summe)) + ' frei. Ab 900 MB erscheint für Admins oben eine Warnung.';
   faecherZeichnen();
   try { konten = await ruf('GET', '/api/benutzer'); } catch (f) { hinweis(f.message); }
   kontenZeichnen();
