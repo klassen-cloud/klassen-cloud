@@ -58,6 +58,14 @@ dialog h2 { font-size: 22px; }
 .konten li > b { overflow-wrap: anywhere; }
 .konten select { width: auto; }
 .konten .reihe { grid-column: 1 / -1; }
+.haken { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.haken input { width: 22px; min-height: 22px; height: 22px; margin: 0; accent-color: var(--blau); }
+.protokoll li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.protokoll .zeile1 { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.protokoll .zeile1 b { overflow-wrap: anywhere; }
+.protokoll .marke { font-size: 13px; font-weight: 700; padding: 1px 7px; border-radius: 3px; background: var(--flaeche); }
+.protokoll .schlecht .marke, .protokoll .marke.land { background: light-dark(#ffe4df, #3a1613); color: var(--rot); }
+.protokoll .ip { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .vorschlaege { display: flex; flex-wrap: wrap; gap: 8px; }
 .zugang { background: var(--flaeche); padding: 18px 16px; border-radius: 4px; display: grid; gap: 14px; }
 .zettel { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
@@ -105,7 +113,7 @@ dialog h2 { font-size: 22px; }
 
 <main class="breite" id="verwaltung" hidden>
   <div class="verwalten">
-    <div class="reihe"><button id="zurueck">Zurück zu den Dateien</button></div>
+    <div class="reihe"><button id="zurueck">Zurück zu den Dateien</button><button id="zu-protokoll">Anmeldungen ansehen</button></div>
 
     <section id="sektion-konten">
       <h3>Konten</h3>
@@ -166,6 +174,14 @@ dialog h2 { font-size: 22px; }
       <h3>Speicherplatz</h3>
       <div class="balken"><i id="s-balken"></i></div>
       <p id="s-text"></p>
+    </section>
+
+    <section id="protokoll">
+      <h3>Anmeldungen</h3>
+      <p class="klein" id="p-info"></p>
+      <p id="p-zusammen"></p>
+      <label class="haken"><input type="checkbox" id="p-fehler"> Nur Fehlversuche zeigen</label>
+      <ul class="konten protokoll" id="p-liste"></ul>
     </section>
   </div>
 </main>
@@ -623,6 +639,51 @@ $('z-kopieren').addEventListener('click', async () => {
 $('z-drucken').addEventListener('click', () => print());
 $('z-fertig').addEventListener('click', () => { zugaenge.length = 0; zugangZeigen(); });
 
+/* ---------- Anmelde-Protokoll ---------- */
+
+const ERGEBNIS = {
+  ok: 'Angemeldet',
+  falsches_passwort: 'Falsches Passwort',
+  unbekannt: 'Unbekannter Name',
+  gesperrt: 'Gesperrt, zu viele Versuche',
+  falsches_geheimnis: 'Falsches Geheimnis'
+};
+let protokoll = null;
+
+async function protokollLaden() {
+  try { protokoll = await ruf('GET', '/api/anmeldungen'); } catch (f) { hinweis(f.message); return; }
+  protokollZeichnen();
+}
+
+function protokollZeichnen() {
+  if (!protokoll) return;
+  const alle = protokoll.eintraege;
+  const tag = Date.now() - 864e5;
+  const heute = alle.filter((x) => x.am >= tag);
+  const fehler = heute.filter((x) => x.ergebnis !== 'ok').length;
+  // Das Land, aus dem sich die meisten anmelden. Anmeldungen von woanders werden markiert.
+  const zaehl = {};
+  for (const x of alle) if (x.ergebnis === 'ok' && x.land) zaehl[x.land] = (zaehl[x.land] || 0) + 1;
+  const heim = Object.keys(zaehl).sort((a, b) => zaehl[b] - zaehl[a])[0];
+  $('p-info').textContent = 'Die letzten ' + protokoll.tage + ' Tage, neueste zuerst. Sehen nur Admins. Im Schulnetz haben alle dieselbe IP-Adresse.';
+  $('p-zusammen').textContent = 'Letzte 24 Stunden: ' + (heute.length - fehler) + (heute.length - fehler === 1 ? ' Anmeldung, ' : ' Anmeldungen, ') + fehler + (fehler === 1 ? ' Fehlversuch.' : ' Fehlversuche.');
+  const liste = $('p-fehler').checked ? alle.filter((x) => x.ergebnis !== 'ok') : alle;
+  if (!liste.length) { $('p-liste').replaceChildren(el('li', {}, el('span', { klasse: 'klein' }, alle.length ? 'Keine Fehlversuche.' : 'Noch keine Anmeldungen gespeichert.'))); return; }
+  $('p-liste').replaceChildren(...liste.map((x) => {
+    const z = new Date(x.am);
+    const zeit = z.toLocaleDateString('de', { day: '2-digit', month: '2-digit' }) + ' ' + z.toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' });
+    const fremd = heim && x.land && x.land !== heim;
+    const wo = [x.ort, x.land].filter(Boolean).join(', ');
+    return el('li', { klasse: x.ergebnis === 'ok' ? '' : 'schlecht' },
+      el('div', { klasse: 'zeile1' }, el('b', {}, x.name), el('span', { klasse: 'marke' }, ERGEBNIS[x.ergebnis] || x.ergebnis),
+        fremd ? el('span', { klasse: 'marke land' }, 'Anderes Land') : null),
+      el('span', { klasse: 'klein' }, zeit + (wo ? ', ' + wo : '') + ', ' + x.geraet),
+      el('span', { klasse: 'klein ip' }, 'IP ' + x.ip));
+  }));
+}
+$('p-fehler').addEventListener('change', protokollZeichnen);
+$('zu-protokoll').addEventListener('click', () => $('protokoll').scrollIntoView({ block: 'start' }));
+
 async function verwaltungZeichnen() {
   $('t-titel').value = d.titel;
   const summe = belegt();
@@ -630,6 +691,7 @@ async function verwaltungZeichnen() {
   $('s-balken').style.background = summe >= WARNUNG_AB ? 'var(--rot)' : '';
   $('s-text').textContent = groesse(summe) + ' von 1 GB belegt, noch ' + groesse(Math.max(0, d.grenzen.gesamt - summe)) + ' frei. Ab 900 MB erscheint für Admins oben eine Warnung.';
   faecherZeichnen();
+  protokollLaden();
   try { konten = await ruf('GET', '/api/benutzer'); } catch (f) { hinweis(f.message); }
   kontenZeichnen();
 }
